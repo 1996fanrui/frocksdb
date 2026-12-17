@@ -7,6 +7,10 @@ jobs:
   check:
     name: Check TARGETS file and code format
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cf: [system, "14.0.6", "15.0.7", "16.0.6", "17.0.6", "18.1.8", "19.1.7", "20.1.8", "21.1.8"]
     steps:
     - name: Checkout feature branch
       uses: actions/checkout@v2
@@ -35,11 +39,20 @@ jobs:
     - name: Download clang-format-diff.py
       run: wget https://raw.githubusercontent.com/llvm/llvm-project/release/12.x/clang/tools/clang-format/clang-format-diff.py
 
+    - name: Install clang-format
+      if: matrix.cf != 'system'
+      run: pip install clang-format==${{ matrix.cf }}
+
+    - name: Show clang-format
+      run: which clang-format && clang-format --version
+
     - name: Check format
       run: VERBOSE_CHECK=1 make check-format
 
     - name: Compare buckify output
+      if: always()
       run: make check-buck-targets
 
     - name: Simple source code checks
+      if: always()
       run: make check-sources
